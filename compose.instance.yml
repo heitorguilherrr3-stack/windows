@@ -27,5 +27,6 @@ services:
       - "127.0.0.1:${RDP_PORT}:3389/udp"
     volumes:
       - ./storage:/storage
+      - ./oem:/oem:ro
     restart: unless-stopped
     stop_grace_period: 2m
