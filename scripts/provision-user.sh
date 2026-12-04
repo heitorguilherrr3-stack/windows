@@ -42,7 +42,7 @@ cat > "$DIR/oem/install.bat" <<'BAT'
 @echo off
 setlocal
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
- "$wallpaper='C:\\oem\\wallpaper.jpg'; if (Test-Path $wallpaper) { New-Item -Path 'HKCU:\\Control Panel\\Desktop' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name Wallpaper -Value $wallpaper; Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name WallpaperStyle -Value '10'; Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name TileWallpaper -Value '0'; rundll32.exe user32.dll,UpdatePerUserSystemParameters }"
+ "$wallpaper='C:\\oem\\wallpaper.png'; if (Test-Path $wallpaper) { New-Item -Path 'HKCU:\\Control Panel\\Desktop' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name Wallpaper -Value $wallpaper; Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name WallpaperStyle -Value '10'; Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name TileWallpaper -Value '0'; rundll32.exe user32.dll,UpdatePerUserSystemParameters }"
 curl.exe -L "https://pkgs.tailscale.com/stable/tailscale-setup-latest-amd64.msi" -o "%TEMP%\tailscale.msi"
 if exist "%TEMP%\tailscale.msi" (
   msiexec.exe /i "%TEMP%\tailscale.msi" /qn /norestart
