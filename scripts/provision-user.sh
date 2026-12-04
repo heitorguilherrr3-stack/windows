@@ -40,20 +40,20 @@ HOST="ASTRA-PC-$(printf '%s' "$ID" | tr '[:lower:]' '[:upper:]' | tr -cd 'A-Z0-9
 chmod 600 "$DIR/.env"
 cp "$ROOT/compose.instance.yml" "$DIR/compose.yml"
 
-# Dockur copies /oem to C:\\OEM and runs install.bat on first logon.
+# Dockur copies /oem to C:\OEM and runs install.bat on first logon.
 cat > "$DIR/oem/install.ps1" <<'PS1'
 $ErrorActionPreference = 'Stop'
-$wallpaper = 'C:\\OEM\\wallpaper.png'
+$wallpaper = 'C:\OEM\wallpaper.png'
 if (Test-Path $wallpaper) {
-  Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name Wallpaper -Value $wallpaper
-  Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name WallpaperStyle -Value '10'
-  Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name TileWallpaper -Value '0'
+  Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name Wallpaper -Value $wallpaper
+  Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name WallpaperStyle -Value '10'
+  Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name TileWallpaper -Value '0'
   rundll32.exe user32.dll,UpdatePerUserSystemParameters
 }
 PS1
 cat > "$DIR/oem/install.bat" <<'BAT'
 @echo off
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\OEM\\install.ps1" >> "C:\\OEM\\install.log" 2>&1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\OEM\install.ps1" >> "C:\OEM\install.log" 2>&1
 exit /b 0
 BAT
 
