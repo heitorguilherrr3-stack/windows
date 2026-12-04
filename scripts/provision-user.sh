@@ -39,20 +39,13 @@ cp "$ROOT/compose.instance.yml" "$DIR/compose.yml"
 
 # Dockur copies /oem to C:\\OEM and runs install.bat on first logon.
 cat > "$DIR/oem/install.ps1" <<'PS1'
-$ErrorActionPreference = 'Continue'
+$ErrorActionPreference = 'Stop'
 $wallpaper = 'C:\\OEM\\wallpaper.png'
 if (Test-Path $wallpaper) {
   Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name Wallpaper -Value $wallpaper
   Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name WallpaperStyle -Value '10'
   Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name TileWallpaper -Value '0'
   rundll32.exe user32.dll,UpdatePerUserSystemParameters
-}
-$installer = Join-Path $env:TEMP 'tailscale-setup.msi'
-try {
-  Invoke-WebRequest -Uri 'https://pkgs.tailscale.com/stable/tailscale-setup-latest-amd64.msi' -OutFile $installer
-  Start-Process msiexec.exe -ArgumentList @('/i', $installer, '/qn', '/norestart') -Wait
-} catch {
-  Add-Content -Path 'C:\\OEM\\install.log' -Value "Tailscale install failed: $_"
 }
 PS1
 cat > "$DIR/oem/install.bat" <<'BAT'
