@@ -37,23 +37,37 @@ HOST="ASTRA-PC-$(printf '%s' "$ID" | tr '[:lower:]' '[:upper:]' | tr -cd 'A-Z0-9
 chmod 600 "$DIR/.env"
 cp "$ROOT/compose.instance.yml" "$DIR/compose.yml"
 
-# Dockur runs /oem/install.bat at the end of Windows setup.
+# Dockur copies /oem to C:\\OEM and runs install.bat on first logon.
+cat > "$DIR/oem/install.ps1" <<'PS1'
+$ErrorActionPreference = 'Continue'
+$wallpaper = 'C:\\OEM\\wallpaper.png'
+if (Test-Path $wallpaper) {
+  Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name Wallpaper -Value $wallpaper
+  Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name WallpaperStyle -Value '10'
+  Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name TileWallpaper -Value '0'
+  rundll32.exe user32.dll,UpdatePerUserSystemParameters
+}
+$installer = Join-Path $env:TEMP 'tailscale-setup.msi'
+try {
+  Invoke-WebRequest -Uri 'https://pkgs.tailscale.com/stable/tailscale-setup-latest-amd64.msi' -OutFile $installer
+  Start-Process msiexec.exe -ArgumentList @('/i', $installer, '/qn', '/norestart') -Wait
+} catch {
+  Add-Content -Path 'C:\\OEM\\install.log' -Value "Tailscale install failed: $_"
+}
+PS1
 cat > "$DIR/oem/install.bat" <<'BAT'
 @echo off
-setlocal
-powershell -NoProfile -ExecutionPolicy Bypass -Command ^
- "$wallpaper='C:\\oem\\wallpaper.png'; if (Test-Path $wallpaper) { New-Item -Path 'HKCU:\\Control Panel\\Desktop' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name Wallpaper -Value $wallpaper; Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name WallpaperStyle -Value '10'; Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name TileWallpaper -Value '0'; rundll32.exe user32.dll,UpdatePerUserSystemParameters }"
-curl.exe -L "https://pkgs.tailscale.com/stable/tailscale-setup-latest-amd64.msi" -o "%TEMP%\tailscale.msi"
-if exist "%TEMP%\tailscale.msi" (
-  msiexec.exe /i "%TEMP%\tailscale.msi" /qn /norestart
-)
-endlocal
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\OEM\\install.ps1" >> "C:\\OEM\\install.log" 2>&1
 exit /b 0
 BAT
 
-# Use the user's original ASTRA CORE wallpaper if they add it to this exact path.
-if [[ -f "$ROOT/assets/astra-core-wallpaper.png" ]]; then
-  cp "$ROOT/assets/astra-core-wallpaper.png" "$DIR/oem/wallpaper.png"
+# Exact wallpaper uploaded by the user to this repository branch.
+WALLPAPER="$ROOT/assets/file_000000002898820eb5a32db3d44bab60.png"
+if [[ -f "$WALLPAPER" ]]; then
+  cp "$WALLPAPER" "$DIR/oem/wallpaper.png"
+else
+  echo "ERRO: wallpaper não encontrado em $WALLPAPER" >&2
+  exit 1
 fi
 
 (
