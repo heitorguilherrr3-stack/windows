@@ -14,6 +14,7 @@ services:
       PASSWORD: ${WINDOWS_PASSWORD}
       HOST: ${WINDOWS_HOSTNAME}
       AUDIO: "Y"
+      LOG: "Y"
       MANUAL: "N"
     devices:
       - /dev/kvm
