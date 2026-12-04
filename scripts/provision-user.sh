@@ -16,8 +16,7 @@ WALLPAPER="$ROOT/assets/file_000000002898820eb5a32db3d44bab60.png"
 DIR="$ROOT/instances/$ID"
 [[ ! -e "$DIR/.env" ]] || { echo "Instância '$ID' já existe."; exit 1; }
 
-read -r -p "Usuário Windows [AstraCore]: " WINUSER
-WINUSER="${WINUSER:-AstraCore}"
+WINUSER="AstraCore"
 read -r -s -p "Senha do Windows: " WINPASS; echo
 [[ ${#WINPASS} -ge 8 ]] || { echo "A senha precisa ter ao menos 8 caracteres."; exit 1; }
 read -r -p "RAM [8G]: " RAM; RAM="${RAM:-8G}"
