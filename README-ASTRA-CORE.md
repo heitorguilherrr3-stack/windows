@@ -44,3 +44,10 @@ Para criar outro PC, execute o script com outro ID. Não reutilize a pasta de um
 Isto é a **base de provisionamento das VMs**, não um serviço completo de SaaS. Ainda faltam o site ASTRA CORE (login, painel, cobrança/limites se necessários), API de gerenciamento, fila, monitoramento, backup automatizado e integração de identidade/ACL do Tailscale por cliente. A capacidade de cinco PCs simultâneos depende dos recursos do servidor; não é garantida pelo Compose.
 
 O Dockur instala o Windows, mas não fornece uma licença/ativação do Windows. O wallpaper e a marca ASTRA CORE ainda precisam ser integrados como etapa de personalização da imagem/instalação; nenhum arquivo de wallpaper foi incluído nesta alteração.
+
+
+## Personalização automática do Windows
+
+O provisionador monta a pasta `oem` no caminho esperado pelo Dockur e cria `install.bat`. Ao concluir a instalação do Windows, esse script instala o cliente oficial Tailscale. Depois, entre na sua tailnet pelo aplicativo Tailscale dentro do Windows; a autenticação não é automática porque nenhuma chave privada foi gravada no repositório.
+
+Para aplicar o wallpaper original ASTRA CORE automaticamente, coloque o arquivo JPG fornecido pelo projeto em `assets/astra-core-wallpaper.jpg` antes de provisionar uma nova VM. O script copia esse arquivo para a pasta OEM da instância. Se o arquivo não estiver presente, o Windows não recebe um wallpaper substituto.
