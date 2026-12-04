@@ -52,8 +52,8 @@ exit /b 0
 BAT
 
 # Use the user's original ASTRA CORE wallpaper if they add it to this exact path.
-if [[ -f "$ROOT/assets/astra-core-wallpaper.jpg" ]]; then
-  cp "$ROOT/assets/astra-core-wallpaper.jpg" "$DIR/oem/wallpaper.jpg"
+if [[ -f "$ROOT/assets/astra-core-wallpaper.png" ]]; then
+  cp "$ROOT/assets/astra-core-wallpaper.png" "$DIR/oem/wallpaper.png"
 fi
 
 (
@@ -68,6 +68,6 @@ echo "Hostname: $HOST"
 echo "Console web local: http://127.0.0.1:$WEB"
 echo "RDP local: 127.0.0.1:$RDP"
 echo "Tailscale será instalado durante a configuração do Windows; conclua o login da tailnet no Windows."
-if [[ ! -f "$ROOT/assets/astra-core-wallpaper.jpg" ]]; then
-  echo "Wallpaper pendente: coloque o arquivo original em assets/astra-core-wallpaper.jpg antes de criar a VM."
+if [[ ! -f "$ROOT/assets/astra-core-wallpaper.png" ]]; then
+  echo "Wallpaper pendente: coloque o arquivo original em assets/astra-core-wallpaper.png antes de criar a VM."
 fi
