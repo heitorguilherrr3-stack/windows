@@ -1,0 +1,31 @@
+services:
+  windows:
+    image: dockurr/windows:latest
+    container_name: ${CONTAINER_NAME}
+    environment:
+      VERSION: "11"
+      RAM_SIZE: ${RAM_SIZE:-8G}
+      CPU_CORES: ${CPU_CORES:-4}
+      DISK_SIZE: ${DISK_SIZE:-128G}
+      LANGUAGE: "Portuguese"
+      REGION: "pt-BR"
+      KEYBOARD: "pt-BR"
+      USERNAME: ${WINDOWS_USERNAME}
+      PASSWORD: ${WINDOWS_PASSWORD}
+      HOST: ${WINDOWS_HOSTNAME}
+      AUDIO: "Y"
+      MANUAL: "N"
+    devices:
+      - /dev/kvm
+      - /dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    ports:
+      # Bind locally; publish through Tailscale/reverse proxy, never expose RDP publicly.
+      - "127.0.0.1:${WEB_PORT}:8006"
+      - "127.0.0.1:${RDP_PORT}:3389/tcp"
+      - "127.0.0.1:${RDP_PORT}:3389/udp"
+    volumes:
+      - ./storage:/storage
+    restart: unless-stopped
+    stop_grace_period: 2m
