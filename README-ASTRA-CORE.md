@@ -51,3 +51,20 @@ O Dockur instala o Windows, mas não fornece uma licença/ativação do Windows.
 O provisionador monta a pasta `oem` no caminho esperado pelo Dockur e cria `install.bat`. Ao concluir a instalação do Windows, esse script instala o cliente oficial Tailscale. Depois, entre na sua tailnet pelo aplicativo Tailscale dentro do Windows; a autenticação não é automática porque nenhuma chave privada foi gravada no repositório.
 
 Para aplicar o wallpaper original ASTRA CORE automaticamente, coloque o arquivo JPG fornecido pelo projeto em `assets/astra-core-wallpaper.jpg` antes de provisionar uma nova VM. O script copia esse arquivo para a pasta OEM da instância. Se o arquivo não estiver presente, o Windows não recebe um wallpaper substituto.
+
+
+## Wallpaper e acesso pelo Windows App
+
+O provisionador usa o wallpaper original em `assets/file_000000002898820eb5a32db3d44bab60.png`, que já está nesta branch. O Dockur monta a pasta OEM em `/oem`, copia o conteúdo para `C:\\OEM` e executa `install.bat` no primeiro logon; o script define o wallpaper do usuário.
+
+### Acesso privado via Tailscale + Windows App
+
+Instale e autentique o Tailscale no **host Linux** (não é necessário autenticar uma conta Tailscale dentro de cada Windows convidado). Depois de criar a VM, execute:
+
+```bash
+sudo ./scripts/expose-rdp-tailnet.sh <id-do-usuario>
+```
+
+O script cria um encaminhamento TCP privado do Tailscale para a porta RDP local da instância e mostra o IP Tailscale e a porta. No Windows App, adicione esse endereço como PC. O dispositivo cliente também precisa estar conectado à mesma tailnet. Não use Tailscale Funnel nem exponha a porta RDP publicamente.
+
+O Windows App usa RDP por TCP; o encaminhamento Tailscale Serve é TCP. Acesso depende de host Linux ligado, Docker/VM em execução, Tailscale autenticado e permissões da tailnet.
