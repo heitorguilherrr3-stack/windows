@@ -10,6 +10,9 @@ fi
 command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1 || { echo "Docker Engine + Compose v2 obrigatórios."; exit 1; }
 [[ -e /dev/kvm ]] || { echo "ERRO: /dev/kvm não existe. É necessário host Linux com KVM."; exit 1; }
 
+WALLPAPER="$ROOT/assets/file_000000002898820eb5a32db3d44bab60.png"
+[[ -f "$WALLPAPER" ]] || { echo "Wallpaper do ASTRA CORE não encontrado: $WALLPAPER"; exit 1; }
+
 DIR="$ROOT/instances/$ID"
 [[ ! -e "$DIR/.env" ]] || { echo "Instância '$ID' já existe."; exit 1; }
 
@@ -55,13 +58,7 @@ exit /b 0
 BAT
 
 # Exact wallpaper uploaded by the user to this repository branch.
-WALLPAPER="$ROOT/assets/file_000000002898820eb5a32db3d44bab60.png"
-if [[ -f "$WALLPAPER" ]]; then
-  cp "$WALLPAPER" "$DIR/oem/wallpaper.png"
-else
-  echo "ERRO: wallpaper não encontrado em $WALLPAPER" >&2
-  exit 1
-fi
+cp "$WALLPAPER" "$DIR/oem/wallpaper.png"
 
 (
   cd "$DIR"
@@ -74,7 +71,4 @@ echo "Windows user: $WINUSER"
 echo "Hostname: $HOST"
 echo "Console web local: http://127.0.0.1:$WEB"
 echo "RDP local: 127.0.0.1:$RDP"
-echo "Tailscale será instalado durante a configuração do Windows; conclua o login da tailnet no Windows."
-if [[ ! -f "$ROOT/assets/astra-core-wallpaper.png" ]]; then
-  echo "Wallpaper pendente: coloque o arquivo original em assets/astra-core-wallpaper.png antes de criar a VM."
-fi
+echo "Próximo passo: autentique o Tailscale no host e execute scripts/expose-rdp-tailnet.sh $ID."
