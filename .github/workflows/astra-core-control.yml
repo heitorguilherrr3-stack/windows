@@ -1,0 +1,68 @@
+name: ASTRA CORE - Controlar Windows
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Ação para o PC virtual"
+        required: true
+        type: choice
+        options:
+          - start
+          - stop
+          - restart
+          - status
+      instance_id:
+        description: "ID da instância já provisionada (ex.: usuario001)"
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: astra-core-${{ inputs.instance_id }}
+  cancel-in-progress: false
+jobs:
+  control:
+    name: "${{ inputs.action }} — ${{ inputs.instance_id }}"
+    runs-on: [self-hosted, linux, x64, astra-core]
+    timeout-minutes: 10
+    env:
+      ASTRA_CORE_ROOT: ${{ vars.ASTRA_CORE_ROOT }}
+      INSTANCE_ID: ${{ inputs.instance_id }}
+      ACTION_TO_RUN: ${{ inputs.action }}
+    steps:
+      - name: Validar host e instância
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          [[ "$INSTANCE_ID" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]{1,30}$ ]] || { echo "::error::ID inválido."; exit 2; }
+          [[ -n "${ASTRA_CORE_ROOT:-}" ]] || { echo "::error::Crie a variável de repositório ASTRA_CORE_ROOT com o caminho absoluto da pasta persistente do projeto no servidor."; exit 1; }
+          [[ -d "$ASTRA_CORE_ROOT/instances/$INSTANCE_ID" ]] || { echo "::error::Instância não encontrada em $ASTRA_CORE_ROOT/instances/$INSTANCE_ID. Provisione-a primeiro."; exit 1; }
+          [[ -f "$ASTRA_CORE_ROOT/instances/$INSTANCE_ID/.env" ]] || { echo "::error::Arquivo .env da instância não encontrado."; exit 1; }
+          [[ -f "$ASTRA_CORE_ROOT/instances/$INSTANCE_ID/compose.yml" ]] || { echo "::error::compose.yml da instância não encontrado."; exit 1; }
+          command -v docker >/dev/null
+          docker compose version
+          [[ -e /dev/kvm ]] || { echo "::error::/dev/kvm não está disponível neste host."; exit 1; }
+      - name: Executar ação
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cd "$ASTRA_CORE_ROOT/instances/$INSTANCE_ID"
+          case "$ACTION_TO_RUN" in
+            start)
+              docker compose -p "astra-$INSTANCE_ID" -f compose.yml up -d
+              ;;
+            stop)
+              docker compose -p "astra-$INSTANCE_ID" -f compose.yml stop
+              ;;
+            restart)
+              docker compose -p "astra-$INSTANCE_ID" -f compose.yml restart
+              ;;
+            status)
+              docker compose -p "astra-$INSTANCE_ID" -f compose.yml ps
+              ;;
+            *)
+              echo "::error::Ação desconhecida."
+              exit 2
+              ;;
+          esac
+          docker compose -p "astra-$INSTANCE_ID" -f compose.yml ps
