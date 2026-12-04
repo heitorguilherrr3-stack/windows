@@ -4,43 +4,26 @@ set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ID="${1:-}"
 if [[ ! "$ID" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]{1,30}$ ]]; then
-  echo "Uso: $0 <id-do-usuario>  (2-31 caracteres: letras, números, _ ou -)"
+  echo "Uso: $0 <id-do-usuario>"
   exit 2
 fi
-if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>&1; then
-  echo "Docker Engine e Docker Compose v2 são obrigatórios."
-  exit 1
-fi
-if [[ ! -e /dev/kvm ]]; then
-  echo "ERRO: /dev/kvm não existe. Use um host Linux com virtualização KVM habilitada."
-  exit 1
-fi
+command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1 || { echo "Docker Engine + Compose v2 obrigatórios."; exit 1; }
+[[ -e /dev/kvm ]] || { echo "ERRO: /dev/kvm não existe. É necessário host Linux com KVM."; exit 1; }
 
 DIR="$ROOT/instances/$ID"
-if [[ -e "$DIR/.env" ]]; then
-  echo "A instância '$ID' já existe. Nada foi alterado."
-  exit 1
-fi
+[[ ! -e "$DIR/.env" ]] || { echo "Instância '$ID' já existe."; exit 1; }
 
-read -r -p "Nome de usuário do Windows [AstraCore]: " WINUSER
+read -r -p "Usuário Windows [AstraCore]: " WINUSER
 WINUSER="${WINUSER:-AstraCore}"
-read -r -s -p "Senha do Windows (não será exibida): " WINPASS
-echo
-if [[ ${#WINPASS} -lt 8 ]]; then echo "Use uma senha com pelo menos 8 caracteres."; exit 1; fi
-read -r -p "RAM [8G]: " RAM
-RAM="${RAM:-8G}"
-read -r -p "Núcleos de CPU [4]: " CPU
-CPU="${CPU:-4}"
-read -r -p "Disco [128G]: " DISK
-DISK="${DISK:-128G}"
+read -r -s -p "Senha do Windows: " WINPASS; echo
+[[ ${#WINPASS} -ge 8 ]] || { echo "A senha precisa ter ao menos 8 caracteres."; exit 1; }
+read -r -p "RAM [8G]: " RAM; RAM="${RAM:-8G}"
+read -r -p "CPU [4]: " CPU; CPU="${CPU:-4}"
+read -r -p "Disco [128G]: " DISK; DISK="${DISK:-128G}"
 
-mkdir -p "$DIR/storage"
-# Allocate a free local port pair for this instance.
-WEB=18006
-RDP=13389
-while ss -ltn 2>/dev/null | grep -qE ":(${WEB}|${RDP})[[:space:]]"; do
-  WEB=$((WEB+1)); RDP=$((RDP+1))
-done
+mkdir -p "$DIR/storage" "$DIR/oem"
+WEB=18006; RDP=13389
+while ss -ltn 2>/dev/null | grep -qE ":(${WEB}|${RDP})[[:space:]]"; do WEB=$((WEB+1)); RDP=$((RDP+1)); done
 HOST="ASTRA-PC-$(printf '%s' "$ID" | tr '[:lower:]' '[:upper:]' | tr -cd 'A-Z0-9-' | cut -c1-12)"
 
 {
@@ -54,15 +37,37 @@ HOST="ASTRA-PC-$(printf '%s' "$ID" | tr '[:lower:]' '[:upper:]' | tr -cd 'A-Z0-9
 chmod 600 "$DIR/.env"
 cp "$ROOT/compose.instance.yml" "$DIR/compose.yml"
 
+# Dockur runs /oem/install.bat at the end of Windows setup.
+cat > "$DIR/oem/install.bat" <<'BAT'
+@echo off
+setlocal
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+ "$wallpaper='C:\\oem\\wallpaper.jpg'; if (Test-Path $wallpaper) { New-Item -Path 'HKCU:\\Control Panel\\Desktop' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name Wallpaper -Value $wallpaper; Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name WallpaperStyle -Value '10'; Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name TileWallpaper -Value '0'; rundll32.exe user32.dll,UpdatePerUserSystemParameters }"
+curl.exe -L "https://pkgs.tailscale.com/stable/tailscale-setup-latest-amd64.msi" -o "%TEMP%\tailscale.msi"
+if exist "%TEMP%\tailscale.msi" (
+  msiexec.exe /i "%TEMP%\tailscale.msi" /qn /norestart
+)
+endlocal
+exit /b 0
+BAT
+
+# Use the user's original ASTRA CORE wallpaper if they add it to this exact path.
+if [[ -f "$ROOT/assets/astra-core-wallpaper.jpg" ]]; then
+  cp "$ROOT/assets/astra-core-wallpaper.jpg" "$DIR/oem/wallpaper.jpg"
+fi
+
 (
   cd "$DIR"
   docker compose -p "astra-$ID" up -d
 )
 unset WINPASS
 echo
-echo "Instância criada: $ID"
+echo "PC virtual criado: $ID"
+echo "Windows user: $WINUSER"
 echo "Hostname: $HOST"
 echo "Console web local: http://127.0.0.1:$WEB"
 echo "RDP local: 127.0.0.1:$RDP"
-echo "Disco persistente: $DIR/storage"
-echo "IMPORTANTE: configure Tailscale no host e publique apenas os serviços necessários na tailnet."
+echo "Tailscale será instalado durante a configuração do Windows; conclua o login da tailnet no Windows."
+if [[ ! -f "$ROOT/assets/astra-core-wallpaper.jpg" ]]; then
+  echo "Wallpaper pendente: coloque o arquivo original em assets/astra-core-wallpaper.jpg antes de criar a VM."
+fi
